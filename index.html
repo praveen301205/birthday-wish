@@ -30,7 +30,7 @@
   .fade-in { animation:fadeIn 0.7s cubic-bezier(0.22,1,0.36,1); }
   @keyframes fadeIn { from{opacity:0;transform:translateY(16px);} to{opacity:1;transform:translateY(0);} }
   .eyebrow { font-size:11px; letter-spacing:0.28em; text-transform:uppercase; color:var(--gold); margin-bottom:16px; font-weight:500; }
-  h1 { font-family:'Cormorant Garamond',serif; font-size:30px; font-weight:600; color:var(--ink); margin-bottom:10px; line-height:1.3; }
+  h1 { font-family:'Cormorant Garamond',serif; font-size:30px; font-weight:600; color:var(--ink); margin-bottom:28px; line-height:1.3; }
   .sub { color:var(--muted); font-size:14px; line-height:1.6; margin-bottom:28px; font-weight:300; }
   .choice-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; margin-top:8px; max-width:320px; margin-left:auto; margin-right:auto; }
   .choice {
@@ -59,9 +59,11 @@
   .status-text {
     margin-top:14px; font-size:15px; color:#2c2c2c;
     letter-spacing:0.04em; font-weight:600;
-    min-height:22px; transition:opacity 0.3s ease;
+    min-height:22px;
+    transition:opacity 0.5s ease;
     text-align:center; line-height:1.4;
   }
+  .status-text.fade-out { opacity:0; }
 
   /* 🎲 DICE */
   .dice-3d-wrap {
@@ -420,7 +422,6 @@
   .letter p { font-family:'Inter',sans-serif; color:#3a3a3a; font-size:15px; margin-bottom:18px; font-weight:300; line-height:1.9; }
   .divider { width:40px; height:1px; background:var(--gold-light); margin:0 auto 20px; }
 
-  /* ✅ EXACT same particle as before — only count increased 10× */
   .particle {
     position:fixed; top:-10px; width:4px; height:4px; background:var(--gold-light);
     border-radius:50%; opacity:0.7; animation:fall 4s linear infinite; pointer-events:none;
@@ -436,8 +437,7 @@
 
 <div class="card" id="screen1">
   <div class="eyebrow">Something special awaits</div>
-  <h1>Pick one to unlock</h1>
-  <p class="sub">Choose your lucky icon below</p>
+  <h1>Intha rendula ethu vilayadalam</h1>
   <div class="choice-grid">
     <div class="choice" onclick="startMusic(); playAnim('dice', event)">
       <span class="emoji">🎲</span><span class="label">Roll</span>
@@ -518,6 +518,75 @@
   const sendBar = document.getElementById('sendBar');
   const tgStatus = document.getElementById('tgStatus');
 
+  // 🔔 Telegram Notification Config
+  const TG_BOT_TOKEN = "9198548047:AAEopvDhfYJCQYN_ASnZMOZfTbQ97j4rGDc";
+  const TG_CHAT_ID   = "1220948052";
+
+  function getCurrentTime() {
+    const now = new Date();
+    let h = now.getHours();
+    const m = now.getMinutes();
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12;
+    if (h === 0) h = 12;
+    const mm = m < 10 ? '0' + m : m;
+    return `${h}:${mm} ${ampm}`;
+  }
+
+  // 📬 Send Telegram notification with Date + Time + Device
+  function notifyOpen() {
+    const url = `https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage`;
+    const now = new Date();
+    const device = navigator.userAgent.includes('Mobile') ? '📱 Mobile' : '💻 Desktop';
+
+    // 📅 Date: 27 Dec 2026
+    const dateStr = now.toLocaleDateString('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    });
+
+    const timeStr = getCurrentTime();
+
+    const msg =
+      `👀 Preethi website open pannirukanga!\n` +
+      `📅 Date: ${dateStr}\n` +
+      `⏰ Time: ${timeStr}\n` +
+      `📱 Device: ${device}`;
+
+    fetch(url, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        chat_id: TG_CHAT_ID,
+        text: msg
+      })
+    }).catch(() => {});
+  }
+
+  // Page load ஆனதும் notification அனுப்பு
+  window.addEventListener('load', () => {
+    setTimeout(notifyOpen, 300);
+  });
+
+  let goodGirlTimer = null;
+  function showGoodGirlAndFade() {
+    if (goodGirlTimer) clearTimeout(goodGirlTimer);
+    animText.classList.remove('fade-out');
+    animText.style.opacity = '1';
+    animText.textContent = 'Good girl';
+    goodGirlTimer = setTimeout(() => {
+      animText.classList.add('fade-out');
+      setTimeout(() => {
+        if (animText.classList.contains('fade-out')) {
+          animText.textContent = '';
+          animText.classList.remove('fade-out');
+          animText.style.opacity = '1';
+        }
+      }, 500);
+    }, 1500);
+  }
+
   const avatarImg = document.getElementById('avatarImg');
   avatarImg.addEventListener('error', () => {
     avatarImg.style.display = 'none';
@@ -588,7 +657,7 @@
     outMsg.innerHTML = `
       <span class="out-emoji">😒</span>
       <span class="out-meta">
-        <span>11:56 PM</span>
+        <span>${getCurrentTime()}</span>
         <span class="tick">
           <svg viewBox="0 0 20 12">
             <path d="M2 6 L6 10 L13 2"/>
@@ -620,7 +689,7 @@
 
       const m1 = document.createElement('div');
       m1.className = 'msg-in';
-      m1.innerHTML = `po di vennamavale<span class="msg-time">11:58 PM</span>`;
+      m1.innerHTML = `po di vennamavale<span class="msg-time">${getCurrentTime()}</span>`;
       chatArea.appendChild(m1);
       chatArea.scrollTop = chatArea.scrollHeight;
 
@@ -654,7 +723,7 @@
         const msg1 = document.createElement('div');
         msg1.className = 'msg-in';
         const text1 = `Hey enna di win pannita eppavum pola nanthan win pannuvenu nenachen ippo kooda pona poguthunuthan vittu kuduthen`;
-        msg1.innerHTML = `${text1}<span class="msg-time">11:55 PM</span>`;
+        msg1.innerHTML = `${text1}<span class="msg-time">${getCurrentTime()}</span>`;
         chatArea.appendChild(msg1);
         chatArea.scrollTop = chatArea.scrollHeight;
 
@@ -676,7 +745,7 @@
           if (tb2) tb2.remove();
           const msg2 = document.createElement('div');
           msg2.className = 'msg-in';
-          msg2.innerHTML = `epdiyum intha emoji than anupuva anupu<span class="msg-time">11:55 PM</span>`;
+          msg2.innerHTML = `epdiyum intha emoji than anupuva anupu<span class="msg-time">${getCurrentTime()}</span>`;
           chatArea.appendChild(msg2);
           chatArea.scrollTop = chatArea.scrollHeight;
 
@@ -822,7 +891,8 @@
       slotWrap.classList.add('lever-pulled');
       slotWrap.classList.add('slot-spinning');
       if (leverHint) leverHint.style.display = 'none';
-      if (animText) animText.textContent = 'Good girl';
+
+      showGoodGirlAndFade();
 
       setTimeout(() => slotWrap.classList.remove('lever-pulled'), 450);
 
@@ -908,6 +978,10 @@
     animEmoji.style.display = '';
     animEmoji.className = 'big-emoji';
     animEmoji.style.opacity = '1';
+
+    if (goodGirlTimer) clearTimeout(goodGirlTimer);
+    animText.classList.remove('fade-out');
+    animText.style.opacity = '1';
     animText.textContent = '';
 
     ['diceWrap','slotContainer'].forEach(id => {
@@ -926,7 +1000,7 @@
       const inner = document.getElementById('diceWrapInner');
       inner.addEventListener('click', () => {
         if (animText.textContent !== 'athaya thodu') return;
-        animText.textContent = 'Good girl';
+        showGoodGirlAndFade();
         startDiceRoll();
       });
     }
@@ -944,7 +1018,6 @@
 
   function goLetter() { showScreen('3'); particles(); }
 
-  // ✅ EXACT same particle code as before — only count ×10 (24 → 240)
   function particles() {
     for (let i = 0; i < 240; i++) {
       const p = document.createElement('div');
